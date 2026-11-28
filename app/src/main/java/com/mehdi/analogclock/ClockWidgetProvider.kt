@@ -238,13 +238,21 @@ class ClockWidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
 
+                val notesIntent = Intent(context, NotesActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                }
+                val notesPi = PendingIntent.getActivity(
+                    context, 2005, notesIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+
                 views.setOnClickPendingIntent(R.id.tv_time, settingsPi)
                 views.setOnClickPendingIntent(R.id.clock_panel, weatherPi)
                 views.setOnClickPendingIntent(R.id.tv_condition, weatherPi)
                 views.setOnClickPendingIntent(R.id.tv_meta, weatherPi)
                 views.setOnClickPendingIntent(R.id.tv_dates, weatherPi)
                 views.setOnClickPendingIntent(R.id.tv_solar, weatherPi)
-                views.setOnClickPendingIntent(R.id.tv_notes_link, weatherPi)
+                views.setOnClickPendingIntent(R.id.tv_notes_link, notesPi)
             } catch (_: Exception) {}
 
             try {
