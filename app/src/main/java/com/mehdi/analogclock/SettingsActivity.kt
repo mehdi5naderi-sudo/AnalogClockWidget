@@ -113,8 +113,17 @@ class SettingsActivity : Activity() {
             setTextColor(0xFFFF8A3D.toInt())
             setBackgroundColor(0xFF1E2738.toInt())
             setOnClickListener {
-                prefs.edit().clear().commit()
-                Toast.makeText(this@SettingsActivity, "تنظیمات پاک شد — برنامه را دوباره باز کنید", Toast.LENGTH_LONG).show()
+                // Keep user notes; reset only widget settings and cached weather data.
+                val noteKeys = listOf("card_notes", "installment_notes", "other_notes", "saved_notes")
+                val savedNotes = noteKeys.associateWith { key -> prefs.getString(key, null) }
+
+                prefs.edit().clear().apply {
+                    savedNotes.forEach { (key, value) ->
+                        if (value != null) putString(key, value)
+                    }
+                }.commit()
+
+                Toast.makeText(this@SettingsActivity, "تنظیمات بازنشانی شد؛ یادداشت‌ها حفظ شدند", Toast.LENGTH_LONG).show()
                 finish()
             }
         }, LinearLayout.LayoutParams(
