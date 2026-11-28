@@ -1,6 +1,7 @@
 package com.mehdi.analogclock
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
@@ -71,6 +72,18 @@ class NotesActivity : Activity() {
             LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)
         ))
         root.addView(header)
+
+        root.addView(Button(this).apply {
+            text = "وارد کردن یادداشت‌ها"
+            isAllCaps = false
+            textSize = 14f
+            setTextColor(0xFFF3F5F7.toInt())
+            setBackgroundColor(0xFF2A3548.toInt())
+            setOnClickListener { showImportDialog() }
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(8) })
 
         tabRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -182,6 +195,96 @@ class NotesActivity : Activity() {
             putExtra(Intent.EXTRA_TEXT, shareText)
         }
         startActivity(Intent.createChooser(intent, "اشتراک‌گذاری سه یادداشت"))
+    }
+
+    private fun showImportDialog() {
+        saveCurrentNote()
+
+        val input = EditText(this).apply {
+            setTextColor(0xFF17202A.toInt())
+            setHintTextColor(0xFF667085.toInt())
+            textSize = 14f
+            gravity = Gravity.TOP or Gravity.START
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            minLines = 8
+            maxLines = 16
+            hint = "متن خروجی اشتراک‌گذاری را اینجا جای‌گذاری کنید…"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(input, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(240)
+            ))
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("وارد کردن یادداشت‌ها")
+            .setMessage("متن کامل خروجی اشتراک‌گذاری را وارد یا جای‌گذاری کنید.")
+            .setView(container)
+            .setNegativeButton("انصراف", null)
+            .setPositiveButton("وارد کردن", null)
+            .create()
+            .also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val imported = parseSharedNotes(input.text.toString())
+                        if (imported.isEmpty()) {
+                            Toast.makeText(
+                                this,
+                                "بخش‌های کارت، قسط یا سایر در متن پیدا نشد.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            return@setOnClickListener
+                        }
+
+                        val editorPrefs = prefs.edit()
+                        imported.forEach { (key, value) -> editorPrefs.putString(key, value) }
+                        if (editorPrefs.commit()) {
+                            val currentKey = tabs[selectedTab].key
+                            if (imported.containsKey(currentKey)) {
+                                editor.setText(imported[currentKey].orEmpty())
+                                editor.setSelection(editor.text.length)
+                            }
+                            Toast.makeText(
+                                this,
+                                "${imported.size} بخش یادداشت با موفقیت وارد شد.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            dialog.dismiss()
+                        } else {
+                            Toast.makeText(this, "ذخیره یادداشت‌ها ناموفق بود.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+                dialog.show()
+            }
+    }
+
+    private fun parseSharedNotes(raw: String): Map<String, String> {
+        val headerRegex = Regex("(?m)^\\s*(کارت|قسط|سایر)\\s*[:：]\\s*")
+        val keyByTitle = mapOf(
+            "کارت" to "card_notes",
+            "قسط" to "installment_notes",
+            "سایر" to "other_notes"
+        )
+        val matches = headerRegex.findAll(raw).toList()
+        if (matches.isEmpty()) return emptyMap()
+
+        val result = linkedMapOf<String, String>()
+        matches.forEachIndexed { index, match ->
+            val start = match.range.last + 1
+            val end = if (index + 1 < matches.size) matches[index + 1].range.first else raw.length
+            val value = raw.substring(start, end)
+                .replace(Regex("(?m)^\\s*─{3,}\\s*$"), "")
+                .trim()
+            val key = keyByTitle[match.groupValues[1]] ?: return@forEachIndexed
+            result[key] = value
+        }
+        return result
     }
 
     private fun saveCurrentNote() {
