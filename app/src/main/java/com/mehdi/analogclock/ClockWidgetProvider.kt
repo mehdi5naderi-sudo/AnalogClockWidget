@@ -156,12 +156,8 @@ class ClockWidgetProvider : AppWidgetProvider() {
                         parts.add("${pd(irimo.minimum)}/${pd(irimo.maximum)}°")
                     }
                     if (irimo.visibilityMeters >= 0) {
-                        val visibility = if (irimo.visibilityMeters >= 1000) {
-                            "${pd((irimo.visibilityMeters + 500) / 1000)}km"
-                        } else {
-                            "${pd(irimo.visibilityMeters)}m"
-                        }
-                        parts.add(visibility)
+                        // Show visibility in its original metre value (e.g. 7000), not rounded kilometres.
+                        parts.add(pd(irimo.visibilityMeters.toString()))
                     }
                     if (irimo.windKilometersPerHour >= 0) {
                         parts.add("${pd(irimo.windKilometersPerHour)}km/h")
