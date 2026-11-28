@@ -156,7 +156,22 @@ object IrimoWeatherData {
             return null
         }
 
-        val temp = numberIn(valueFor("دمای فعلی", "دمای کنونی", "هوای حاضر", "درجه حرارت"))
+        // Current temperature is shown beside the Tehran city name, before the "هوای حاضر" heading.
+        // Example from the live page: "تهران | 18° c".
+        val tehranIndex = cells.indexOfFirst { it.contains("تهران", true) }
+        var tehranTemperature = -1
+        if (tehranIndex >= 0) {
+            for (i in tehranIndex..minOf(tehranIndex + 2, cells.lastIndex)) {
+                val degreeMatch = Regex("([0-9۰-۹٠-٩]{1,2})\\s*°").find(cells[i])
+                    ?: Regex("([0-9۰-۹٠-٩]{1,2})\\s*(?:درجه|درجۀ)").find(cells[i])
+                if (degreeMatch != null) {
+                    tehranTemperature = numberIn(degreeMatch.groupValues[1])
+                    if (tehranTemperature >= 0) break
+                }
+            }
+        }
+        val temp = if (tehranTemperature >= 0) tehranTemperature
+            else numberIn(valueFor("دمای فعلی", "دمای کنونی", "درجه حرارت"))
         if (temp == -1) return null
 
         var min = numberIn(valueFor("کمینه دما", "حداقل دما", "دمای کمینه", "کمینه"))
