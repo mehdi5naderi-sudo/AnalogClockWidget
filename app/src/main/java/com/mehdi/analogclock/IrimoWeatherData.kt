@@ -16,7 +16,7 @@ object IrimoWeatherData {
         val minimum: Int,
         val maximum: Int,
         val visibilityMeters: Int,
-        val windMetersPerSecond: Int,
+        val windKilometersPerHour: Int,
         val updateTime: String
     )
 
@@ -37,7 +37,7 @@ object IrimoWeatherData {
             minimum = p.getInt("irimo_minimum", -1),
             maximum = p.getInt("irimo_maximum", -1),
             visibilityMeters = p.getInt("irimo_visibility", -1),
-            windMetersPerSecond = p.getInt("irimo_wind", -1),
+            windKilometersPerHour = p.getInt("irimo_wind", -1),
             updateTime = p.getString("irimo_update_time", "").orEmpty()
         )
     }
@@ -76,7 +76,7 @@ object IrimoWeatherData {
                         .putInt("irimo_minimum", snapshot.minimum)
                         .putInt("irimo_maximum", snapshot.maximum)
                         .putInt("irimo_visibility", snapshot.visibilityMeters)
-                        .putInt("irimo_wind", snapshot.windMetersPerSecond)
+                        .putInt("irimo_wind", snapshot.windKilometersPerHour)
                         .putString("irimo_update_time", snapshot.updateTime)
                         .putLong(KEY_FETCHED, System.currentTimeMillis())
                         .apply()
@@ -163,18 +163,10 @@ object IrimoWeatherData {
 
         // Current temperature is shown beside the Tehran city name, before the "هوای حاضر" heading.
         // Example from the live page: "تهران | 18° c".
-        val tehranIndex = cells.indexOfFirst { it.contains("تهران", true) }
-        var tehranTemperature = -1
-        if (tehranIndex >= 0) {
-            for (i in tehranIndex..minOf(tehranIndex + 2, cells.lastIndex)) {
-                val degreeMatch = Regex("([0-9۰-۹٠-٩]{1,2})\\s*°").find(cells[i])
-                    ?: Regex("([0-9۰-۹٠-٩]{1,2})\\s*(?:درجه|درجۀ)").find(cells[i])
-                if (degreeMatch != null) {
-                    tehranTemperature = numberIn(degreeMatch.groupValues[1])
-                    if (tehranTemperature >= 0) break
-                }
-            }
-        }
+        // The live Tehran temperature is plain page text, not a table cell:
+        // "تهران 13° c" and appears before the "هوای حاضر" heading.
+        val tehranTemperature = Regex("تهران\\s*(?:\\|\\s*)?([0-9۰-۹٠-٩]{1,2})\\s*°", RegexOption.IGNORE_CASE)
+            .find(text)?.groupValues?.get(1)?.let { numberIn(it) } ?: -1
         val temp = if (tehranTemperature >= 0) tehranTemperature
             else numberIn(valueFor("دمای فعلی", "دمای کنونی", "درجه حرارت"))
         if (temp == -1) return null
@@ -191,7 +183,11 @@ object IrimoWeatherData {
         }
 
         val visibility = numberIn(valueFor("دید افقی", "عمق دید"))
-        val wind = numberIn(valueFor("سرعت باد"))
+        // IRIMO provides both m/s and km/h; use only the km/h figure.
+        val windMatch = Regex("سرعت باد\\s*[:：]?\\s*[0-9۰-۹٠-٩]+\\s*متر\\s*بر\\s*ثانیه\\s*[,،]?\\s*([0-9۰-۹٠-٩]+)\\s*کیلومتر\\s*بر\\s*ساعت")
+            .find(text)
+        val wind = windMatch?.groupValues?.get(1)?.let { numberIn(it) }
+            ?: numberIn(valueFor("سرعت باد"))
 
         val updateMatch = Regex(
             "(?is)(?:آخرین\\s*بروز\\s*رسانی|آخرین\\s*بروزرسانی|آخرین\\s*به\\s*روز\\s*رسانی|زمان\\s*به\\s*روزرسانی).{0,80}?([0-9۰-۹٠-٩]{1,2}\\s*:\\s*[0-9۰-۹٠-٩]{2})"
