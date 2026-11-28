@@ -162,7 +162,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
                         parts.add(visibility)
                     }
                     if (irimo.windKilometersPerHour >= 0) {
-                        parts.add("${pd(irimo.windMetersPerSecond)}m/s")
+                        parts.add("${pd(irimo.windKilometersPerHour)}km/h")
                     }
                     views.setTextViewText(R.id.tv_condition, parts.joinToString("  "))
                     views.setTextViewText(R.id.tv_meta, pd(irimo.updateTime))
