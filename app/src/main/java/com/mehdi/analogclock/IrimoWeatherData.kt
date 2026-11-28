@@ -80,7 +80,7 @@ object IrimoWeatherData {
                         .putString("irimo_update_time", snapshot.updateTime)
                         .putLong(KEY_FETCHED, System.currentTimeMillis())
                         .apply()
-                    resultMessage = "دریافت موفق از تهران: دما ${snapshot.temperature}°، کمینه ${snapshot.minimum}°، بیشینه ${snapshot.maximum}°، دید ${snapshot.visibilityMeters} متر، باد ${snapshot.windKilometersPerHour} کیلومتر/ساعت؛ ساعت منبع ${snapshot.updateTime.ifBlank { "در صفحه پیدا نشد" }}"
+                    resultMessage = "دریافت موفق از تهران: دما ${snapshot.temperature}°، کمینه ${snapshot.minimum}°، بیشینه ${snapshot.maximum}°، دید ${snapshot.visibilityMeters} متر، باد ${snapshot.windKilometersPerHour} کیلومتر/ساعت؛ ساعت منبع ${snapshot.updateTime.ifBlank { "در صفحه پیدا نشد" }}. جزئیات کمینه/بیشینه: ${temperatureDiagnostics.ifBlank { "موردی پیدا نشد" }}"
                     main.post {
                         val manager = AppWidgetManager.getInstance(app)
                         val ids = manager.getAppWidgetIds(
@@ -171,16 +171,48 @@ object IrimoWeatherData {
             else numberIn(valueFor("دمای فعلی", "دمای کنونی", "درجه حرارت"))
         if (temp == -1) return null
 
-        var min = numberIn(valueFor("کمینه دما", "حداقل دما", "دمای کمینه", "کمینه"))
-        var max = numberIn(valueFor("بیشینه دما", "حداکثر دما", "دمای بیشینه", "بیشینه"))
-        if (min < 0 || max < 0) {
-            val range = Regex("(?is)(?:کمینه\\s*/\\s*بیشینه|حداقل\\s*/\\s*حداکثر)[^0-9۰-۹٠-٩]{0,20}([0-9۰-۹٠-٩]+)\\s*/\\s*([0-9۰-۹٠-٩]+)")
-                .find(text)
-            if (range != null) {
-                if (min < 0) min = numberIn(range.groupValues[1])
-                if (max < 0) max = numberIn(range.groupValues[2])
+        // Extract only a temperature followed by the degree sign. This avoids
+        // mistaking the "24" in "24 hours" for a temperature value.
+        fun temperatureAfterLabel(vararg labels: String): Int {
+            val degreePattern = Regex("(-?[0-9۰-۹٠-٩]{1,2})\\s*°")
+            for (i in cells.indices) {
+                val cell = cells[i]
+                val label = labels.sortedByDescending { it.length }
+                    .firstOrNull { cell.contains(it, true) } ?: continue
+                degreePattern.find(cell.substringAfter(label, ""))?.groupValues?.get(1)?.let {
+                    return numberIn(it)
+                }
+                for (j in i + 1 until minOf(i + 4, cells.size)) {
+                    degreePattern.find(cells[j])?.groupValues?.get(1)?.let {
+                        return numberIn(it)
+                    }
+                }
             }
+            for (label in labels.sortedByDescending { it.length }) {
+                val pattern = Regex(
+                    "(?is)" + Regex.escape(label) + ".{0,140}?(-?[0-9۰-۹٠-٩]{1,2})\\s*°"
+                )
+                pattern.find(text)?.groupValues?.get(1)?.let { return numberIn(it) }
+            }
+            return -1
         }
+
+        val min = temperatureAfterLabel("کمینه دما", "حداقل دما", "دمای کمینه")
+        val max = temperatureAfterLabel("بیشینه دما", "حداکثر دما", "دمای بیشینه")
+
+        val temperatureDiagnostics = cells.withIndex()
+            .filter { it.value.contains("کمینه", true) || it.value.contains("بیشینه", true) }
+            .take(6)
+            .joinToString(" || ") { indexed ->
+                val nearby = cells.drop(indexed.index).take(3).joinToString(" / ")
+                "[${indexed.index}] ${nearby.take(130)}"
+            }.ifBlank {
+                val snippets = listOf("کمینه", "بیشینه").mapNotNull { label ->
+                    val at = text.indexOf(label, ignoreCase = true)
+                    if (at < 0) null else text.substring(maxOf(0, at - 35), minOf(text.length, at + 150))
+                }
+                snippets.joinToString(" || ").ifBlank { "برچسب کمینه/بیشینه در متن نیست" }
+            }
 
         val visibility = numberIn(valueFor("دید افقی", "عمق دید"))
         // IRIMO provides both m/s and km/h; use only the km/h figure.
