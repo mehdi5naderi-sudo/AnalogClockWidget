@@ -25,9 +25,19 @@ object IrimoWeatherData {
     private const val HOME = "https://www.irimo.ir/far/index.php"
     private const val TEHRAN = "https://www.irimo.ir/far/wd/701-%D9%88%D8%B6%D8%B9-%D9%87%D9%88%D8%A7%DB%8C-%D8%AA%D9%87%D8%B1%D8%A7%D9%86.html?id=17561"
     private const val KEY_FETCHED = "irimo_fetched_at"
+    private const val KEY_REQUESTED = "irimo_requested_at"
     private val pool = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val fetching = AtomicBoolean(false)
+
+    fun requestTime(context: Context): String {
+        val timestamp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getLong(KEY_REQUESTED, 0L)
+        if (timestamp <= 0L) return ""
+        val calendar = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Tehran"))
+        calendar.timeInMillis = timestamp
+        return "%02d:%02d".format(calendar.get(java.util.Calendar.HOUR_OF_DAY), calendar.get(java.util.Calendar.MINUTE))
+    }
 
     fun read(context: Context): Snapshot? {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -63,6 +73,9 @@ object IrimoWeatherData {
             onComplete?.let { callback -> main.post { callback("درخواست قبلی هنوز در حال اجراست؛ چند ثانیه بعد دوباره بزنید.") } }
             return
         }
+
+        // Save the time this refresh request is initiated, using Tehran local time when displayed.
+        p.edit().putLong(KEY_REQUESTED, now).apply()
 
         // Always use Tehran; ignore any station selection saved by older versions.
         p.edit().remove("irimo_station_url").remove("irimo_station_name").apply()
