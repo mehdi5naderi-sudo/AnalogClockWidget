@@ -3,11 +3,12 @@ package com.mehdi.analogclock
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -23,8 +24,6 @@ class SettingsActivity : Activity() {
 
     private val switches = mutableMapOf<String, Switch>()
     private val seekBars = mutableMapOf<String, Pair<SeekBar, Int>>()
-    private var latEdit: EditText? = null
-    private var lonEdit: EditText? = null
     private var weatherStatus: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,24 +55,6 @@ class SettingsActivity : Activity() {
         addSeek(root, "background_alpha", "شفافیت پس‌زمینه٪", 0, 100, 100)
         addSwitch(root, "use_24h", "ساعت ۲۴ ساعته", true)
 
-        root.addView(sectionTitle("مکان (پیش‌فرض پونک)"))
-        root.addView(hint("عرض جغرافیایی (latitude)"))
-        latEdit = editField(prefs.getString("location_lat", SolarCalculator.LATITUDE.toString()).orEmpty())
-        root.addView(latEdit)
-        root.addView(hint("طول جغرافیایی (longitude)"))
-        lonEdit = editField(prefs.getString("location_lon", SolarCalculator.LONGITUDE.toString()).orEmpty())
-        root.addView(lonEdit)
-
-        root.addView(Button(this).apply {
-            text = "بازنشانی مکان به پونک"
-            setTextColor(0xFFF3F5F7.toInt())
-            setBackgroundColor(0xFF2A3548.toInt())
-            setOnClickListener {
-                latEdit?.setText(SolarCalculator.LATITUDE.toString())
-                lonEdit?.setText(SolarCalculator.LONGITUDE.toString())
-            }
-        })
-
         root.addView(sectionTitle("هواشناسی"))
         root.addView(hint("منبع داده‌ها: ایستگاه هواشناسی تهران — IRIMO"))
         weatherStatus = TextView(this).apply {
@@ -81,8 +62,20 @@ class SettingsActivity : Activity() {
             textSize = 12f
             setTextColor(0xFFFFC857.toInt())
             setPadding(0, 8, 0, 8)
+            setTextIsSelectable(true)
         }
         root.addView(weatherStatus)
+        root.addView(Button(this).apply {
+            text = "کپی نتیجه آزمایش"
+            setTextColor(0xFFF3F5F7.toInt())
+            setBackgroundColor(0xFF2A3548.toInt())
+            setOnClickListener {
+                val value = weatherStatus?.text?.toString().orEmpty()
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("نتیجه آزمایش IRIMO", value))
+                Toast.makeText(this@SettingsActivity, "نتیجه در حافظه کپی شد", Toast.LENGTH_SHORT).show()
+            }
+        })
         addSeek(root, "irimo_refresh_min", "فاصله به‌روزرسانی هوا (دقیقه)", 5, 120, 15)
 
         root.addView(sectionTitle("رفتار ویجت"))
@@ -150,17 +143,6 @@ class SettingsActivity : Activity() {
         })
 
         setContentView(scroll)
-    }
-
-    private fun editField(value: String): EditText = EditText(this).apply {
-        setText(value)
-        setTextColor(0xFFF3F5F7.toInt())
-        setHintTextColor(0xFF8B9AAB.toInt())
-        setBackgroundColor(0xFF1E2738.toInt())
-        setPadding(24, 20, 24, 20)
-        inputType = android.text.InputType.TYPE_CLASS_NUMBER or
-            android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or
-            android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
     }
 
     private fun header(text: String): TextView = TextView(this).apply {
@@ -259,10 +241,9 @@ class SettingsActivity : Activity() {
             }
         }
 
-        val lat = latEdit?.text?.toString()?.trim().orEmpty()
-        val lon = lonEdit?.text?.toString()?.trim().orEmpty()
-        if (lat.isNotEmpty()) editor.putString("location_lat", lat) else editor.remove("location_lat")
-        if (lon.isNotEmpty()) editor.putString("location_lon", lon) else editor.remove("location_lon")
+        // Coordinates are fixed to the built-in Poonak defaults; remove old manual overrides.
+        editor.remove("location_lat")
+        editor.remove("location_lon")
 
         // Force the weather source to Tehran, removing old station selections.
         editor.remove("irimo_station_url")
