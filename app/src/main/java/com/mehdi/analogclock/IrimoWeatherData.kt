@@ -39,7 +39,8 @@ object IrimoWeatherData {
             maximum = p.getInt("irimo_maximum", -1),
             visibilityMeters = p.getInt("irimo_visibility", -1),
             windKilometersPerHour = p.getInt("irimo_wind", -1),
-            updateTime = p.getString("irimo_update_time", "").orEmpty()
+            updateTime = p.getString("irimo_update_time", "").orEmpty(),
+            temperatureDiagnostics = p.getString("irimo_temperature_diagnostics", "").orEmpty()
         )
     }
 
@@ -79,6 +80,7 @@ object IrimoWeatherData {
                         .putInt("irimo_visibility", snapshot.visibilityMeters)
                         .putInt("irimo_wind", snapshot.windKilometersPerHour)
                         .putString("irimo_update_time", snapshot.updateTime)
+                        .putString("irimo_temperature_diagnostics", snapshot.temperatureDiagnostics)
                         .putLong(KEY_FETCHED, System.currentTimeMillis())
                         .apply()
                     resultMessage = "دریافت موفق از تهران: دما ${snapshot.temperature}°، کمینه ${snapshot.minimum}°، بیشینه ${snapshot.maximum}°، دید ${snapshot.visibilityMeters} متر، باد ${snapshot.windKilometersPerHour} کیلومتر/ساعت؛ ساعت منبع ${snapshot.updateTime.ifBlank { "در صفحه پیدا نشد" }}. جزئیات کمینه/بیشینه: ${snapshot.temperatureDiagnostics.ifBlank { "موردی پیدا نشد" }}"
