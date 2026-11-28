@@ -94,7 +94,13 @@ object IrimoWeatherData {
                         ?.groupValues?.get(1)?.let { clean(it) }?.take(100).orEmpty()
                     val found = listOf("هوای حاضر", "دمای فعلی", "دمای کنونی", "دید افقی", "سرعت باد", "آخرین بروز رسانی")
                         .filter { visible.contains(it, true) }
-                    resultMessage = "اتصال به IRIMO برقرار شد (HTTP 200، ${html.length} نویسه)، اما دمای فعلی استخراج نشد. عنوان صفحه: ${title.ifBlank { "ندارد" }}. عبارت‌های پیدا شده: ${found.joinToString("، ").ifBlank { "هیچ‌کدام" }}"
+                    val labelAt = visible.indexOf("هوای حاضر", ignoreCase = true)
+                    val tempContext = if (labelAt >= 0) visible.substring(maxOf(0, labelAt - 100), minOf(visible.length, labelAt + 220)) else "عبارت هوای حاضر در متن پاک‌سازی‌شده پیدا نشد"
+                    val temperatureCells = cells.withIndex()
+                        .filter { it.value.contains("هوای حاضر", true) || it.value.contains("دما", true) }
+                        .take(6)
+                        .joinToString(" || ") { "[${it.index}] ${it.value.take(100)}" }
+                    resultMessage = "اتصال به IRIMO برقرار شد (HTTP 200، ${html.length} نویسه)، اما دمای فعلی استخراج نشد. عنوان صفحه: ${title.ifBlank { "ندارد" }}. عبارت‌های پیدا شده: ${found.joinToString("، ").ifBlank { "هیچ‌کدام" }}. متن اطراف هوای حاضر: $tempContext. سلول‌های مرتبط: ${temperatureCells.ifBlank { "سلول جدولی مرتبط ندارد" }}"
                     p.edit().putLong(KEY_FETCHED, System.currentTimeMillis() - interval + 60_000L).apply()
                 }
             } catch (e: Exception) {
