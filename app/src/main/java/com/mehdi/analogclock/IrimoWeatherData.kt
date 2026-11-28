@@ -231,11 +231,18 @@ object IrimoWeatherData {
             }
 
         val visibility = numberIn(valueFor("دید افقی", "عمق دید"))
-        // IRIMO provides both m/s and km/h; use only the km/h figure.
-        val windMatch = Regex("سرعت باد\\s*[:：]?\\s*[0-9۰-۹٠-٩]+\\s*متر\\s*بر\\s*ثانیه\\s*[,،]?\\s*([0-9۰-۹٠-٩]+)\\s*کیلومتر\\s*بر\\s*ساعت")
-            .find(text)
-        val wind = windMatch?.groupValues?.get(1)?.let { numberIn(it) }
-            ?: numberIn(valueFor("سرعت باد"))
+        // Never take an unqualified number for wind: the next number in the page
+        // can belong to visibility (for example 7000 metres).
+        // Prefer the explicitly labelled km/h value near the wind label.
+        val windSection = text.substringAfter("سرعت باد", "").take(180)
+        val windKmhMatch = Regex("([0-9۰-۹٠-٩]{1,3})\\s*کیلومتر\\s*بر\\s*ساعت")
+            .find(windSection)
+        val windMsMatch = Regex("([0-9۰-۹٠-٩]{1,2})\\s*متر\\s*بر\\s*ثانیه")
+            .find(windSection)
+        val wind = windKmhMatch?.groupValues?.get(1)?.let { numberIn(it) }
+            ?: windMsMatch?.groupValues?.get(1)?.let { numberIn(it) }
+                ?.let { kotlin.math.round(it * 3.6).toInt() }
+            ?: -1
 
         val updateMatch = Regex(
             "(?is)(?:آخرین\\s*بروز\\s*رسانی|آخرین\\s*بروزرسانی|آخرین\\s*به\\s*روز\\s*رسانی|زمان\\s*به\\s*روزرسانی).{0,80}?([0-9۰-۹٠-٩]{1,2}\\s*:\\s*[0-9۰-۹٠-٩]{2})"
