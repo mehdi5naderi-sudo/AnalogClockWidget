@@ -17,7 +17,8 @@ object IrimoWeatherData {
         val maximum: Int,
         val visibilityMeters: Int,
         val windKilometersPerHour: Int,
-        val updateTime: String
+        val updateTime: String,
+        val temperatureDiagnostics: String
     )
 
     private const val PREFS = "clock_widget_prefs"
@@ -80,7 +81,7 @@ object IrimoWeatherData {
                         .putString("irimo_update_time", snapshot.updateTime)
                         .putLong(KEY_FETCHED, System.currentTimeMillis())
                         .apply()
-                    resultMessage = "دریافت موفق از تهران: دما ${snapshot.temperature}°، کمینه ${snapshot.minimum}°، بیشینه ${snapshot.maximum}°، دید ${snapshot.visibilityMeters} متر، باد ${snapshot.windKilometersPerHour} کیلومتر/ساعت؛ ساعت منبع ${snapshot.updateTime.ifBlank { "در صفحه پیدا نشد" }}. جزئیات کمینه/بیشینه: ${temperatureDiagnostics.ifBlank { "موردی پیدا نشد" }}"
+                    resultMessage = "دریافت موفق از تهران: دما ${snapshot.temperature}°، کمینه ${snapshot.minimum}°، بیشینه ${snapshot.maximum}°، دید ${snapshot.visibilityMeters} متر، باد ${snapshot.windKilometersPerHour} کیلومتر/ساعت؛ ساعت منبع ${snapshot.updateTime.ifBlank { "در صفحه پیدا نشد" }}. جزئیات کمینه/بیشینه: ${snapshot.temperatureDiagnostics.ifBlank { "موردی پیدا نشد" }}"
                     main.post {
                         val manager = AppWidgetManager.getInstance(app)
                         val ids = manager.getAppWidgetIds(
@@ -227,7 +228,7 @@ object IrimoWeatherData {
         val time = updateMatch?.groupValues?.get(1)
             ?.let { digits(it).replace(" ", "") }.orEmpty()
 
-        return Snapshot(temp, min, max, visibility, wind, time)
+        return Snapshot(temp, min, max, visibility, wind, time, temperatureDiagnostics)
     }
 
     private fun get(url: String): String {
