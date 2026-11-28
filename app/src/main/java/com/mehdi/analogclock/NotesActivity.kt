@@ -48,42 +48,34 @@ class NotesActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
 
-        val header = LinearLayout(this).apply {
+        val actionRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        header.addView(TextView(this).apply {
-            text = "یادداشت‌ها"
-            textSize = 22f
-            gravity = Gravity.CENTER
+        actionRow.addView(Button(this).apply {
+            text = "ورود"
+            isAllCaps = false
+            textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(0xFFFFC857.toInt())
-        }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        header.addView(Button(this).apply {
+            setTextColor(0xFFF3F5F7.toInt())
+            setBackgroundColor(0xFF2A3548.toInt())
+            setOnClickListener { showImportDialog() }
+        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+            marginEnd = dp(5)
+        })
+        actionRow.addView(Button(this).apply {
             text = "اشتراک‌گذاری"
             isAllCaps = false
-            textSize = 13f
+            textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFF0B0F17.toInt())
             setBackgroundColor(0xFFFFC857.toInt())
             setOnClickListener { shareAllNotes() }
-        }, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)
-        ))
-        root.addView(header)
-
-        root.addView(Button(this).apply {
-            text = "وارد کردن یادداشت‌ها"
-            isAllCaps = false
-            textSize = 14f
-            setTextColor(0xFFF3F5F7.toInt())
-            setBackgroundColor(0xFF2A3548.toInt())
-            setOnClickListener { showImportDialog() }
-        }, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(8) })
+        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+            marginStart = dp(5)
+        })
+        root.addView(actionRow)
 
         tabRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -141,21 +133,6 @@ class NotesActivity : Activity() {
             topMargin = dp(16)
             bottomMargin = dp(16)
         })
-
-        root.addView(Button(this).apply {
-            text = "ذخیره یادداشت"
-            isAllCaps = false
-            setTextColor(0xFF0B0F17.toInt())
-            setBackgroundColor(0xFFFFC857.toInt())
-            typeface = Typeface.DEFAULT_BOLD
-            setOnClickListener {
-                saveCurrentNote()
-                Toast.makeText(this@NotesActivity, "یادداشت ذخیره شد", Toast.LENGTH_SHORT).show()
-            }
-        }, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ))
 
         setContentView(root)
         selectTab(0)
