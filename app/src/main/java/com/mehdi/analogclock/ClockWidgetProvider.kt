@@ -169,9 +169,9 @@ class ClockWidgetProvider : AppWidgetProvider() {
                     val requestedAt = IrimoWeatherData.requestTime(context)
                     val sourceTime = irimo.updateTime.ifBlank { "—" }
                     val metaText = if (requestedAt.isNotBlank()) {
-                        "سایت ${pd(sourceTime)}  ·  درخواست ${pd(requestedAt)}"
+                        "${pd(sourceTime)}  ·  ${pd(requestedAt)}"
                     } else {
-                        "سایت ${pd(sourceTime)}"
+                        pd(sourceTime)
                     }
                     views.setTextViewText(R.id.tv_meta, metaText)
                 } else {
