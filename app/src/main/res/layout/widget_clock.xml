@@ -41,6 +41,19 @@
             android:includeFontPadding="false" />
 
         <TextView
+            android:id="@+id/tv_weather_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text=""
+            android:textColor="#FFB7C7D8"
+            android:textSize="9sp"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false" />
+
+        <TextView
             android:id="@+id/tv_meta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
