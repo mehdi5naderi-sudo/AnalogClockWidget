@@ -126,6 +126,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 }
                 applySize(R.id.tv_time, "digital_clock_size", 34f)
                 applySize(R.id.tv_condition, "condition_size", 10f)
+                applySize(R.id.tv_weather_status, "weather_status_size", 9f)
                 applySize(R.id.tv_meta, "meta_size", 8f)
                 applySize(R.id.tv_dates, "date_size", 9f)
                 applySize(R.id.tv_solar, "label_size", 9f)
@@ -166,6 +167,10 @@ class ClockWidgetProvider : AppWidgetProvider() {
                         parts.add("${pd(irimo.windKilometersPerHour)}km/h")
                     }
                     views.setTextViewText(R.id.tv_condition, parts.joinToString("  "))
+                    val statusParts = mutableListOf<String>()
+                    if (irimo.weatherCondition.isNotBlank()) statusParts.add(irimo.weatherCondition)
+                    if (irimo.windCondition.isNotBlank()) statusParts.add("باد ${irimo.windCondition}")
+                    views.setTextViewText(R.id.tv_weather_status, statusParts.joinToString("  ·  "))
                     val requestedAt = IrimoWeatherData.requestTime(context)
                     val sourceTime = irimo.updateTime.ifBlank { "—" }
                     val metaText = if (requestedAt.isNotBlank()) {
@@ -176,6 +181,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.tv_meta, metaText)
                 } else {
                     views.setTextViewText(R.id.tv_condition, "—")
+                    views.setTextViewText(R.id.tv_weather_status, "")
                     views.setTextViewText(R.id.tv_meta, "")
                 }
 
@@ -212,6 +218,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 Log.e(TAG, "update content", e)
                 views.setTextViewText(R.id.tv_time, "--:--")
                 views.setTextViewText(R.id.tv_condition, "خطا")
+                views.setTextViewText(R.id.tv_weather_status, "")
                 views.setTextViewText(R.id.tv_meta, "")
                 views.setTextViewText(R.id.tv_dates, "")
                 views.setTextViewText(R.id.tv_solar, "")
@@ -249,6 +256,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 views.setOnClickPendingIntent(R.id.tv_time, settingsPi)
                 views.setOnClickPendingIntent(R.id.clock_panel, weatherPi)
                 views.setOnClickPendingIntent(R.id.tv_condition, weatherPi)
+                views.setOnClickPendingIntent(R.id.tv_weather_status, weatherPi)
                 views.setOnClickPendingIntent(R.id.tv_meta, weatherPi)
                 views.setOnClickPendingIntent(R.id.tv_dates, weatherPi)
                 views.setOnClickPendingIntent(R.id.tv_solar, weatherPi)
