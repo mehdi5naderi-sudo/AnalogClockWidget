@@ -17,6 +17,8 @@ object IrimoWeatherData {
         val maximum: Int,
         val visibilityMeters: Int,
         val windKilometersPerHour: Int,
+        val weatherCondition: String,
+        val windCondition: String,
         val updateTime: String,
         val temperatureDiagnostics: String
     )
@@ -49,6 +51,8 @@ object IrimoWeatherData {
             maximum = p.getInt("irimo_maximum", -1),
             visibilityMeters = p.getInt("irimo_visibility", -1),
             windKilometersPerHour = p.getInt("irimo_wind", -1),
+            weatherCondition = p.getString("irimo_weather_condition", "").orEmpty(),
+            windCondition = p.getString("irimo_wind_condition", "").orEmpty(),
             updateTime = p.getString("irimo_update_time", "").orEmpty(),
             temperatureDiagnostics = p.getString("irimo_temperature_diagnostics", "").orEmpty()
         )
@@ -92,11 +96,18 @@ object IrimoWeatherData {
                         .putInt("irimo_maximum", snapshot.maximum)
                         .putInt("irimo_visibility", snapshot.visibilityMeters)
                         .putInt("irimo_wind", snapshot.windKilometersPerHour)
+                        .putString("irimo_weather_condition", snapshot.weatherCondition)
+                        .putString("irimo_wind_condition", snapshot.windCondition)
                         .putString("irimo_update_time", snapshot.updateTime)
                         .putString("irimo_temperature_diagnostics", snapshot.temperatureDiagnostics)
                         .putLong(KEY_FETCHED, System.currentTimeMillis())
                         .apply()
-                    resultMessage = "دریافت موفق از تهران: دما ${snapshot.temperature}°، کمینه ${snapshot.minimum}°، بیشینه ${snapshot.maximum}°، دید ${snapshot.visibilityMeters} متر، باد ${snapshot.windKilometersPerHour} کیلومتر/ساعت؛ ساعت منبع ${snapshot.updateTime.ifBlank { "در صفحه پیدا نشد" }}. جزئیات کمینه/بیشینه: ${snapshot.temperatureDiagnostics.ifBlank { "موردی پیدا نشد" }}"
+                    val windText = when {
+                        snapshot.windCondition.isNotBlank() -> snapshot.windCondition
+                        snapshot.windKilometersPerHour >= 0 -> "${snapshot.windKilometersPerHour} کیلومتر/ساعت"
+                        else -> "پیدا نشد"
+                    }
+                    resultMessage = "دریافت موفق از تهران: دما ${snapshot.temperature}°، کمینه ${snapshot.minimum}°، بیشینه ${snapshot.maximum}°، دید ${snapshot.visibilityMeters} متر، وضعیت هوا ${snapshot.weatherCondition.ifBlank { "پیدا نشد" }}، باد $windText؛ ساعت منبع ${snapshot.updateTime.ifBlank { "در صفحه پیدا نشد" }}. جزئیات کمینه/بیشینه: ${snapshot.temperatureDiagnostics.ifBlank { "موردی پیدا نشد" }}"
                     main.post {
                         val manager = AppWidgetManager.getInstance(app)
                         val ids = manager.getAppWidgetIds(
@@ -231,6 +242,32 @@ object IrimoWeatherData {
             }
 
         val visibility = numberIn(valueFor("دید افقی", "عمق دید"))
+
+        // Extract the current descriptive conditions next to the IRIMO observation labels.
+        // Search only a short window after each label so forecast descriptions are not reused.
+        fun descriptorAfter(labels: List<String>, terms: List<String>, radius: Int): String {
+            for (label in labels) {
+                val at = text.indexOf(label, ignoreCase = true)
+                if (at < 0) continue
+                val section = text.substring(at + label.length, minOf(text.length, at + label.length + radius))
+                val match = terms.sortedByDescending { it.length }
+                    .firstOrNull { term -> section.contains(term, ignoreCase = true) }
+                if (match != null) return match
+            }
+            return ""
+        }
+
+        val weatherCondition = descriptorAfter(
+            listOf("هوای حاضر", "وضعیت هوا"),
+            listOf("غبار محلی", "تمام ابری", "نیمه ابری", "کمی ابری", "صاف", "ابری", "غبارآلود", "مه آلود", "مه", "بارانی", "بارش باران", "برفی", "رگبار", "طوفانی", "گرد و خاک"),
+            180
+        )
+        val windCondition = descriptorAfter(
+            listOf("سرعت باد", "وضعیت باد"),
+            listOf("آرام", "سکون", "ملایم", "ضعیف", "متوسط", "شدید"),
+            100
+        )
+
         // Never take an unqualified number for wind: the next number in the page
         // can belong to visibility (for example 7000 metres).
         // Prefer the explicitly labelled km/h value near the wind label.
@@ -250,7 +287,7 @@ object IrimoWeatherData {
         val time = updateMatch?.groupValues?.get(1)
             ?.let { digits(it).replace(" ", "") }.orEmpty()
 
-        return Snapshot(temp, min, max, visibility, wind, time, temperatureDiagnostics)
+        return Snapshot(temp, min, max, visibility, wind, weatherCondition, windCondition, time, temperatureDiagnostics)
     }
 
     private fun get(url: String): String {
