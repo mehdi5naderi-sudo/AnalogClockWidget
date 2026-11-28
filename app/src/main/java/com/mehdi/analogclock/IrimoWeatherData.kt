@@ -80,7 +80,7 @@ object IrimoWeatherData {
                         .putString("irimo_update_time", snapshot.updateTime)
                         .putLong(KEY_FETCHED, System.currentTimeMillis())
                         .apply()
-                    resultMessage = "دریافت موفق از تهران: دما ${snapshot.temperature}°، کمینه ${snapshot.minimum}°، بیشینه ${snapshot.maximum}°، دید ${snapshot.visibilityMeters} متر، باد ${snapshot.windMetersPerSecond} متر/ثانیه؛ ساعت منبع ${snapshot.updateTime.ifBlank { "در صفحه پیدا نشد" }}"
+                    resultMessage = "دریافت موفق از تهران: دما ${snapshot.temperature}°، کمینه ${snapshot.minimum}°، بیشینه ${snapshot.maximum}°، دید ${snapshot.visibilityMeters} متر، باد ${snapshot.windKilometersPerHour} کیلومتر/ساعت؛ ساعت منبع ${snapshot.updateTime.ifBlank { "در صفحه پیدا نشد" }}"
                     main.post {
                         val manager = AppWidgetManager.getInstance(app)
                         val ids = manager.getAppWidgetIds(
