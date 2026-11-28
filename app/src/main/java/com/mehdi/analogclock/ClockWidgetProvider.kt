@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
@@ -165,7 +166,14 @@ class ClockWidgetProvider : AppWidgetProvider() {
                         parts.add("${pd(irimo.windKilometersPerHour)}km/h")
                     }
                     views.setTextViewText(R.id.tv_condition, parts.joinToString("  "))
-                    views.setTextViewText(R.id.tv_meta, pd(irimo.updateTime))
+                    val requestedAt = IrimoWeatherData.requestTime(context)
+                    val sourceTime = irimo.updateTime.ifBlank { "—" }
+                    val metaText = if (requestedAt.isNotBlank()) {
+                        "سایت ${pd(sourceTime)}  ·  درخواست ${pd(requestedAt)}"
+                    } else {
+                        "سایت ${pd(sourceTime)}"
+                    }
+                    views.setTextViewText(R.id.tv_meta, metaText)
                 } else {
                     views.setTextViewText(R.id.tv_condition, "—")
                     views.setTextViewText(R.id.tv_meta, "")
@@ -210,16 +218,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
             }
 
             try {
-                // Each interactive area has its own action.
-                val notesIntent = Intent(context, NotesActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                }
-                val notesPi = PendingIntent.getActivity(
-                    context, 2001, notesIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                views.setOnClickPendingIntent(R.id.tv_notes_link, notesPi)
-
+                // Clock text opens settings; every other widget area opens Tehran's IRIMO page.
                 val settingsIntent = Intent(context, SettingsActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 }
@@ -227,17 +226,25 @@ class ClockWidgetProvider : AppWidgetProvider() {
                     context, 2002, settingsIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
-                views.setOnClickPendingIntent(R.id.clock_panel, settingsPi)
 
-                fun refreshPendingIntent(requestCode: Int): PendingIntent {
-                    val refreshIntent = Intent(context, ClockWidgetProvider::class.java)
-                        .setAction(ACTION_REFRESH)
-                    return PendingIntent.getBroadcast(
-                        context, requestCode, refreshIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
+                val weatherIntent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://www.irimo.ir/far/wd/701-%D9%88%D8%B6%D8%B9-%D9%87%D9%88%D8%A7%DB%8C-%D8%AA%D9%87%D8%B1%D8%A7%D9%86.html?id=17561")
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                views.setOnClickPendingIntent(R.id.tv_condition, refreshPendingIntent(2003))
+                val weatherPi = PendingIntent.getActivity(
+                    context, 2004, weatherIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+
+                views.setOnClickPendingIntent(R.id.tv_time, settingsPi)
+                views.setOnClickPendingIntent(R.id.clock_panel, weatherPi)
+                views.setOnClickPendingIntent(R.id.tv_condition, weatherPi)
+                views.setOnClickPendingIntent(R.id.tv_meta, weatherPi)
+                views.setOnClickPendingIntent(R.id.tv_dates, weatherPi)
+                views.setOnClickPendingIntent(R.id.tv_solar, weatherPi)
+                views.setOnClickPendingIntent(R.id.tv_notes_link, weatherPi)
             } catch (_: Exception) {}
 
             try {
