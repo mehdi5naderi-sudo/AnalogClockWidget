@@ -146,12 +146,12 @@ class ClockWidgetProvider : AppWidgetProvider() {
                         size
                     )
                 }
-                applySize(R.id.tv_time, "digital_clock_size", 34f)
-                applySize(R.id.tv_condition, "condition_size", 10f)
-                applySize(R.id.tv_weather_status, "weather_status_size", 9f)
-                applySize(R.id.tv_meta, "meta_size", 8f)
-                applySize(R.id.tv_dates, "date_size", 9f)
-                applySize(R.id.tv_solar, "label_size", 9f)
+                applySize(R.id.tv_time, "digital_clock_size", 42f)
+                applySize(R.id.tv_condition, "condition_size", 13f)
+                applySize(R.id.tv_weather_status, "weather_status_size", 11f)
+                applySize(R.id.tv_meta, "meta_size", 9f)
+                applySize(R.id.tv_dates, "date_size", 11f)
+                applySize(R.id.tv_solar, "label_size", 11f)
 
                 // Clock time
                 val timeText = if (use24h) {

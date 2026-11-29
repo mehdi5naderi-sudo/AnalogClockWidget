@@ -46,12 +46,12 @@ class SettingsActivity : Activity() {
         addSwitch(root, "show_solar", "طلوع و غروب خورشید", true)
 
         root.addView(sectionTitle("ظاهر (چیدمان ۲×۲ فشرده)"))
-        addSeek(root, "digital_clock_size", "اندازه ساعت (۰=پیش‌فرض ۳۴)", 0, 120, 0)
-        addSeek(root, "condition_size", "اندازه خط اصلی هوا (۰=پیش‌فرض ۱۰)", 0, 40, 0)
-        addSeek(root, "weather_status_size", "اندازه جزئیات هوا (۰=پیش‌فرض ۹)", 0, 36, 0)
-        addSeek(root, "meta_size", "اندازه زمان به‌روزرسانی (۰=پیش‌فرض ۸)", 0, 36, 0)
-        addSeek(root, "date_size", "اندازه تاریخ (۰=پیش‌فرض ۹)", 0, 48, 0)
-        addSeek(root, "label_size", "اندازه طلوع/غروب (۰=پیش‌فرض ۹)", 0, 40, 0)
+        addSeek(root, "digital_clock_size", "اندازه ساعت (۰=پیش‌فرض ۴۲)", 0, 120, 0)
+        addSeek(root, "condition_size", "اندازه خط اصلی هوا (۰=پیش‌فرض ۱۳)", 0, 40, 0)
+        addSeek(root, "weather_status_size", "اندازه جزئیات هوا (۰=پیش‌فرض ۱۱)", 0, 36, 0)
+        addSeek(root, "meta_size", "اندازه زمان به‌روزرسانی (۰=پیش‌فرض ۹)", 0, 36, 0)
+        addSeek(root, "date_size", "اندازه تاریخ (۰=پیش‌فرض ۱۱)", 0, 48, 0)
+        addSeek(root, "label_size", "اندازه طلوع/غروب (۰=پیش‌فرض ۱۱)", 0, 40, 0)
         addSeek(root, "background_alpha", "شفافیت پس‌زمینه٪", 0, 100, 100)
         addSwitch(root, "use_24h", "ساعت ۲۴ ساعته", true)
 
@@ -144,7 +144,7 @@ class SettingsActivity : Activity() {
         } catch (_: Exception) { "?" }
 
         root.addView(TextView(this).apply {
-            text = "نسخه $versionName  ·  build $versionCode\nمنبع هواشناسی: IRIMO\nچیدمان: ۲×۲ فشرده\nکلیک: ساعت→یادداشت | هوا→رفرش+سایت | تاریخ→تنظیمات"
+            text = "نسخه $versionName  ·  build $versionCode\nمنبع هواشناسی: IRIMO\nچیدمان: ۲×۲ فشرده با فونت درشت\nکلیک: ساعت→یادداشت | هوا→رفرش+سایت | تاریخ→تنظیمات"
             textSize = 12f
             setTextColor(0xFF8B9AAB.toInt())
             gravity = Gravity.CENTER
