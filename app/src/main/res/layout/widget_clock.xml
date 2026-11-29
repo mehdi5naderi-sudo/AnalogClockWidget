@@ -7,7 +7,7 @@
     android:layoutDirection="ltr"
     android:gravity="center"
     android:background="#FF0B0F17"
-    android:padding="7dp">
+    android:padding="6dp">
 
     <LinearLayout
         android:id="@+id/clock_panel"
@@ -16,6 +16,7 @@
         android:orientation="vertical"
         android:gravity="center">
 
+        <!-- ساعت اصلی - بزرگ‌ترین عنصر -->
         <TextView
             android:id="@+id/tv_time"
             android:layout_width="match_parent"
@@ -27,6 +28,7 @@
             android:gravity="center"
             android:includeFontPadding="false" />
 
+        <!-- خط اصلی هوا: دما + وضعیت + باد -->
         <TextView
             android:id="@+id/tv_condition"
             android:layout_width="match_parent"
@@ -40,11 +42,12 @@
             android:ellipsize="end"
             android:includeFontPadding="false" />
 
+        <!-- جزئیات هوا: کمینه/بیشینه + دید -->
         <TextView
             android:id="@+id/tv_weather_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="1dp"
             android:text=""
             android:textColor="#FFB7C7D8"
             android:textSize="9sp"
@@ -53,6 +56,7 @@
             android:ellipsize="end"
             android:includeFontPadding="false" />
 
+        <!-- زمان به‌روزرسانی (خیلی کوچک) -->
         <TextView
             android:id="@+id/tv_meta"
             android:layout_width="match_parent"
@@ -65,11 +69,12 @@
             android:maxLines="1"
             android:includeFontPadding="false" />
 
+        <!-- تاریخ‌ها -->
         <TextView
             android:id="@+id/tv_dates"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
+            android:layout_marginTop="4dp"
             android:text=""
             android:textColor="#FFCCCCCC"
             android:textSize="9sp"
@@ -78,6 +83,7 @@
             android:ellipsize="end"
             android:includeFontPadding="false" />
 
+        <!-- طلوع و غروب -->
         <TextView
             android:id="@+id/tv_solar"
             android:layout_width="match_parent"
@@ -90,15 +96,16 @@
             android:gravity="center"
             android:includeFontPadding="false" />
 
+        <!-- فقط آیکون یادداشت برای صرفه‌جویی در فضا -->
         <TextView
             android:id="@+id/tv_notes_link"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:text="📝 یادداشت‌ها"
+            android:layout_marginTop="4dp"
+            android:text="📝"
             android:textColor="#FFFFC857"
-            android:textSize="9sp"
-            android:textStyle="bold"
+            android:textSize="11sp"
+            android:gravity="center"
             android:clickable="true"
             android:focusable="true"
             android:includeFontPadding="false" />

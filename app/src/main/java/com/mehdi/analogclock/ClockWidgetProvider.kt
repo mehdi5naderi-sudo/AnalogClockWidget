@@ -130,7 +130,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 applySize(R.id.tv_meta, "meta_size", 8f)
                 applySize(R.id.tv_dates, "date_size", 9f)
                 applySize(R.id.tv_solar, "label_size", 9f)
-                applySize(R.id.tv_notes_link, "notes_size", 9f)
+                applySize(R.id.tv_notes_link, "notes_size", 11f)
 
                 // Clock time
                 val timeText = if (use24h) {
@@ -145,28 +145,35 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 }
                 views.setTextViewText(R.id.tv_time, timeText)
 
-                // Compact IRIMO observations only
+                // Weather from IRIMO
                 val irimo = try { IrimoWeatherData.read(context) } catch (_: Exception) { null }
                 IrimoWeatherData.refreshIfNeeded(context, force = irimo == null)
 
                 if (irimo != null) {
-                    val parts = mutableListOf<String>()
-                    parts.add("${pd(irimo.temperature)}°")
+                    // خط اصلی هوا: دما + وضعیت + باد
+                    val mainParts = mutableListOf<String>()
+                    mainParts.add("${pd(irimo.temperature)}°")
+                    if (irimo.weatherCondition.isNotBlank()) {
+                        mainParts.add(irimo.weatherCondition)
+                    }
+                    if (irimo.windCondition.isNotBlank()) {
+                        mainParts.add("باد ${irimo.windCondition}")
+                    } else if (irimo.windKilometersPerHour >= 0) {
+                        mainParts.add("${pd(irimo.windKilometersPerHour)}km/h")
+                    }
+                    views.setTextViewText(R.id.tv_condition, mainParts.joinToString("  ·  "))
+
+                    // جزئیات: کمینه/بیشینه + دید
+                    val detailParts = mutableListOf<String>()
                     if (irimo.minimum >= 0 && irimo.maximum >= 0) {
-                        parts.add("${pd(irimo.minimum)}/${pd(irimo.maximum)}°")
+                        detailParts.add("${pd(irimo.minimum)}°/${pd(irimo.maximum)}°")
                     }
                     if (irimo.visibilityMeters >= 0) {
-                        // Show visibility in its original metre value (e.g. 7000), not rounded kilometres.
-                        parts.add(pd(irimo.visibilityMeters.toString()))
+                        detailParts.add("دید ${pd(irimo.visibilityMeters)}")
                     }
-                    if (irimo.windKilometersPerHour >= 0) {
-                        parts.add("${pd(irimo.windKilometersPerHour)}km/h")
-                    }
-                    views.setTextViewText(R.id.tv_condition, parts.joinToString("  "))
-                    val statusParts = mutableListOf<String>()
-                    if (irimo.weatherCondition.isNotBlank()) statusParts.add(irimo.weatherCondition)
-                    if (irimo.windCondition.isNotBlank()) statusParts.add("باد ${irimo.windCondition}")
-                    views.setTextViewText(R.id.tv_weather_status, statusParts.joinToString("  ·  "))
+                    views.setTextViewText(R.id.tv_weather_status, detailParts.joinToString("  ·  "))
+
+                    // زمان به‌روزرسانی
                     val requestedAt = IrimoWeatherData.requestTime(context)
                     val sourceTime = irimo.updateTime.ifBlank { "—" }
                     val metaText = if (requestedAt.isNotBlank()) {
@@ -181,7 +188,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.tv_meta, "")
                 }
 
-                // Dates
+                // Dates – فشرده برای ۲×۲
                 val weekday = SolarCalculator.weekdayFa(dayOfWeek)
                 val jalaliText = SolarCalculator.formatJalaliFull(year, month, day)
                 val gregorianText = SolarCalculator.formatGregorianFa(year, month, day)
@@ -191,7 +198,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
                     append(weekday)
                     if (showJalali || showGregorian) append(" · ")
                     when {
-                        showJalali && showGregorian -> append("$jalaliShort  $gregorianShort")
+                        showJalali && showGregorian -> append("$jalaliShort · $gregorianShort")
                         showJalali -> append(jalaliShort)
                         showGregorian -> append(gregorianShort)
                     }
@@ -203,12 +210,14 @@ class ClockWidgetProvider : AppWidgetProvider() {
                     val today = SolarCalculator.solarDay(year, dayOfYear, lat, lon)
                     val sunrise = pd(SolarCalculator.formatTime(today.sunrise, use24h))
                     val sunset = pd(SolarCalculator.formatTime(today.sunset, use24h))
-                    views.setTextViewText(R.id.tv_solar, "$sunrise · $sunset")
+                    views.setTextViewText(R.id.tv_solar, "$sunrise  ↗  $sunset")
                     views.setViewVisibility(R.id.tv_solar, View.VISIBLE)
                 } else {
                     views.setViewVisibility(R.id.tv_solar, View.GONE)
                 }
 
+                // Notes – فقط آیکون
+                views.setTextViewText(R.id.tv_notes_link, "📝")
 
             } catch (e: Exception) {
                 Log.e(TAG, "update content", e)
@@ -218,10 +227,11 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.tv_meta, "")
                 views.setTextViewText(R.id.tv_dates, "")
                 views.setTextViewText(R.id.tv_solar, "")
+                views.setTextViewText(R.id.tv_notes_link, "📝")
             }
 
             try {
-                // Clock text opens settings; every other widget area opens Tehran's IRIMO page.
+                // Clock text opens settings; other areas open IRIMO page.
                 val settingsIntent = Intent(context, SettingsActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 }
