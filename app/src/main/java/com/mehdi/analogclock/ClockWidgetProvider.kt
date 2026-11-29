@@ -65,6 +65,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
         private const val TAG = "ClockWidget"
         private const val ACTION_TICK = "com.mehdi.analogclock.TICK"
         private const val ACTION_REFRESH = "com.mehdi.analogclock.REFRESH"
+        private const val ACTION_WEATHER_CLICK = "com.mehdi.analogclock.WEATHER_CLICK"
         private const val PREFS = "clock_widget_prefs"
 
         private fun pd(n: Int): String = SolarCalculator.toPersianDigits(n.toString())
@@ -130,7 +131,6 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 applySize(R.id.tv_meta, "meta_size", 8f)
                 applySize(R.id.tv_dates, "date_size", 9f)
                 applySize(R.id.tv_solar, "label_size", 9f)
-                applySize(R.id.tv_notes_link, "notes_size", 11f)
 
                 // Clock time
                 val timeText = if (use24h) {
@@ -216,9 +216,6 @@ class ClockWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.tv_solar, View.GONE)
                 }
 
-                // Notes – فقط آیکون
-                views.setTextViewText(R.id.tv_notes_link, "📝")
-
             } catch (e: Exception) {
                 Log.e(TAG, "update content", e)
                 views.setTextViewText(R.id.tv_time, "--:--")
@@ -227,30 +224,10 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.tv_meta, "")
                 views.setTextViewText(R.id.tv_dates, "")
                 views.setTextViewText(R.id.tv_solar, "")
-                views.setTextViewText(R.id.tv_notes_link, "📝")
             }
 
             try {
-                // Clock text opens settings; other areas open IRIMO page.
-                val settingsIntent = Intent(context, SettingsActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                }
-                val settingsPi = PendingIntent.getActivity(
-                    context, 2002, settingsIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-
-                val weatherIntent = Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse("https://www.irimo.ir/far/wd/701-%D9%88%D8%B6%D8%B9-%D9%87%D9%88%D8%A7%DB%8C-%D8%AA%D9%87%D8%B1%D8%A7%D9%86.html?id=17561")
-                ).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                val weatherPi = PendingIntent.getActivity(
-                    context, 2004, weatherIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-
+                // ساعت → یادداشت‌ها
                 val notesIntent = Intent(context, NotesActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 }
@@ -259,14 +236,39 @@ class ClockWidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
 
-                views.setOnClickPendingIntent(R.id.tv_time, settingsPi)
-                views.setOnClickPendingIntent(R.id.clock_panel, weatherPi)
-                views.setOnClickPendingIntent(R.id.tv_condition, weatherPi)
-                views.setOnClickPendingIntent(R.id.tv_weather_status, weatherPi)
-                views.setOnClickPendingIntent(R.id.tv_meta, weatherPi)
-                views.setOnClickPendingIntent(R.id.tv_dates, weatherPi)
-                views.setOnClickPendingIntent(R.id.tv_solar, weatherPi)
-                views.setOnClickPendingIntent(R.id.tv_notes_link, notesPi)
+                // بخش هوا → رفرش + باز کردن صفحه IRIMO
+                val weatherClickIntent = Intent(context, ClockWidgetProvider::class.java).apply {
+                    action = ACTION_WEATHER_CLICK
+                }
+                val weatherClickPi = PendingIntent.getBroadcast(
+                    context, 2004, weatherClickIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+
+                // تاریخ و طلوع/غروب → تنظیمات
+                val settingsIntent = Intent(context, SettingsActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                }
+                val settingsPi = PendingIntent.getActivity(
+                    context, 2002, settingsIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+
+                // ساعت → Notes
+                views.setOnClickPendingIntent(R.id.tv_time, notesPi)
+
+                // بخش هوا (شامل meta) → رفرش + لینک
+                views.setOnClickPendingIntent(R.id.tv_condition, weatherClickPi)
+                views.setOnClickPendingIntent(R.id.tv_weather_status, weatherClickPi)
+                views.setOnClickPendingIntent(R.id.tv_meta, weatherClickPi)
+
+                // تاریخ و خورشید → Settings
+                views.setOnClickPendingIntent(R.id.tv_dates, settingsPi)
+                views.setOnClickPendingIntent(R.id.tv_solar, settingsPi)
+
+                // کلیک روی پنل کلی (فضای خالی) هم تنظیمات باز کند
+                views.setOnClickPendingIntent(R.id.clock_panel, settingsPi)
+
             } catch (_: Exception) {}
 
             try {
@@ -298,6 +300,41 @@ class ClockWidgetProvider : AppWidgetProvider() {
                     am.setExact(AlarmManager.RTC, cal.timeInMillis, pi)
                 }
             } catch (_: Exception) {}
+        }
+    }
+
+    // Handle weather area click: refresh data then open IRIMO page
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_WEATHER_CLICK) {
+            try {
+                IrimoWeatherData.refreshIfNeeded(context, force = true)
+            } catch (_: Exception) {}
+            // Open IRIMO page
+            try {
+                val weatherIntent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://www.irimo.ir/far/wd/701-%D9%88%D8%B6%D8%B9-%D9%87%D9%88%D8%A7%DB%8C-%D8%AA%D9%87%D8%B1%D8%A7%D9%86.html?id=17561")
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(weatherIntent)
+            } catch (_: Exception) {}
+            refreshAll(context)
+            return
+        }
+        super.onReceive(context, intent)
+        when (intent.action) {
+            ACTION_REFRESH -> {
+                try {
+                    IrimoWeatherData.refreshIfNeeded(context, force = true)
+                } catch (_: Exception) {}
+                refreshAll(context)
+            }
+            ACTION_TICK,
+            Intent.ACTION_USER_PRESENT,
+            Intent.ACTION_SCREEN_ON,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_BOOT_COMPLETED -> refreshAll(context)
         }
     }
 }
