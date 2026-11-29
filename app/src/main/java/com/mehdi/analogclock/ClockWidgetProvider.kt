@@ -45,33 +45,54 @@ class ClockWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
         when (intent.action) {
+            ACTION_WEATHER_CLICK -> {
+                // رفرش هوا + باز کردن صفحه IRIMO
+                try {
+                    IrimoWeatherData.refreshIfNeeded(context, force = true)
+                } catch (_: Exception) {}
+                try {
+                    val weatherIntent = Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("https://www.irimo.ir/far/wd/701-%D9%88%D8%B6%D8%B9-%D9%87%D9%88%D8%A7%DB%8C-%D8%AA%D9%87%D8%B1%D8%A7%D9%86.html?id=17561")
+                    ).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    context.startActivity(weatherIntent)
+                } catch (_: Exception) {}
+                refreshAll(context)
+                return
+            }
             ACTION_REFRESH -> {
                 try {
                     IrimoWeatherData.refreshIfNeeded(context, force = true)
                 } catch (_: Exception) {}
                 refreshAll(context)
+                return
             }
             ACTION_TICK,
             Intent.ACTION_USER_PRESENT,
             Intent.ACTION_SCREEN_ON,
             Intent.ACTION_MY_PACKAGE_REPLACED,
-            Intent.ACTION_BOOT_COMPLETED -> refreshAll(context)
+            Intent.ACTION_BOOT_COMPLETED -> {
+                refreshAll(context)
+                return
+            }
         }
+        super.onReceive(context, intent)
     }
 
     companion object {
         private const val TAG = "ClockWidget"
         private const val ACTION_TICK = "com.mehdi.analogclock.TICK"
         private const val ACTION_REFRESH = "com.mehdi.analogclock.REFRESH"
-        private const val ACTION_WEATHER_CLICK = "com.mehdi.analogclock.WEATHER_CLICK"
+        const val ACTION_WEATHER_CLICK = "com.mehdi.analogclock.WEATHER_CLICK"
         private const val PREFS = "clock_widget_prefs"
 
         private fun pd(n: Int): String = SolarCalculator.toPersianDigits(n.toString())
         private fun pd(s: String): String = SolarCalculator.toPersianDigits(s)
 
-        private fun refreshAll(context: Context) {
+        fun refreshAll(context: Context) {
             try {
                 val manager = AppWidgetManager.getInstance(context)
                 val ids = manager.getAppWidgetIds(
@@ -300,41 +321,6 @@ class ClockWidgetProvider : AppWidgetProvider() {
                     am.setExact(AlarmManager.RTC, cal.timeInMillis, pi)
                 }
             } catch (_: Exception) {}
-        }
-    }
-
-    // Handle weather area click: refresh data then open IRIMO page
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == ACTION_WEATHER_CLICK) {
-            try {
-                IrimoWeatherData.refreshIfNeeded(context, force = true)
-            } catch (_: Exception) {}
-            // Open IRIMO page
-            try {
-                val weatherIntent = Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse("https://www.irimo.ir/far/wd/701-%D9%88%D8%B6%D8%B9-%D9%87%D9%88%D8%A7%DB%8C-%D8%AA%D9%87%D8%B1%D8%A7%D9%86.html?id=17561")
-                ).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(weatherIntent)
-            } catch (_: Exception) {}
-            refreshAll(context)
-            return
-        }
-        super.onReceive(context, intent)
-        when (intent.action) {
-            ACTION_REFRESH -> {
-                try {
-                    IrimoWeatherData.refreshIfNeeded(context, force = true)
-                } catch (_: Exception) {}
-                refreshAll(context)
-            }
-            ACTION_TICK,
-            Intent.ACTION_USER_PRESENT,
-            Intent.ACTION_SCREEN_ON,
-            Intent.ACTION_MY_PACKAGE_REPLACED,
-            Intent.ACTION_BOOT_COMPLETED -> refreshAll(context)
         }
     }
 }
