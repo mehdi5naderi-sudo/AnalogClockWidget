@@ -52,7 +52,6 @@ class SettingsActivity : Activity() {
         addSeek(root, "meta_size", "اندازه زمان به‌روزرسانی (۰=پیش‌فرض ۸)", 0, 36, 0)
         addSeek(root, "date_size", "اندازه تاریخ (۰=پیش‌فرض ۹)", 0, 48, 0)
         addSeek(root, "label_size", "اندازه طلوع/غروب (۰=پیش‌فرض ۹)", 0, 40, 0)
-        addSeek(root, "notes_size", "اندازه آیکون یادداشت (۰=پیش‌فرض ۱۱)", 0, 40, 0)
         addSeek(root, "background_alpha", "شفافیت پس‌زمینه٪", 0, 100, 100)
         addSwitch(root, "use_24h", "ساعت ۲۴ ساعته", true)
 
@@ -145,7 +144,7 @@ class SettingsActivity : Activity() {
         } catch (_: Exception) { "?" }
 
         root.addView(TextView(this).apply {
-            text = "نسخه $versionName  ·  build $versionCode\nمنبع هواشناسی: IRIMO\nچیدمان: ۲×۲ فشرده"
+            text = "نسخه $versionName  ·  build $versionCode\nمنبع هواشناسی: IRIMO\nچیدمان: ۲×۲ فشرده\nکلیک: ساعت→یادداشت | هوا→رفرش+سایت | تاریخ→تنظیمات"
             textSize = 12f
             setTextColor(0xFF8B9AAB.toInt())
             gravity = Gravity.CENTER
