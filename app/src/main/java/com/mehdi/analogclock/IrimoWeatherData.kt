@@ -241,7 +241,16 @@ object IrimoWeatherData {
                 snippets.joinToString(" || ").ifBlank { "برچسب کمینه/بیشینه در متن نیست" }
             }
 
-        val visibilityRaw = valueFor("دید افقی", "عمق دید").orEmpty()
+        // IRIMO sometimes puts the value and its unit in separate table cells.
+        // Collect the visibility label and its following cells together before parsing.
+        val visibilityLabelIndex = cells.indexOfFirst {
+            it.contains("دید افقی", true) || it.contains("عمق دید", true)
+        }
+        val visibilityRaw = if (visibilityLabelIndex >= 0) {
+            cells.drop(visibilityLabelIndex).take(4).joinToString(" ")
+        } else {
+            valueFor("دید افقی", "عمق دید").orEmpty()
+        }
         val visibilityValue = Regex("-?\\d+(?:[.,]\\d+)?")
             .find(persianToEnglish(visibilityRaw))
             ?.value
