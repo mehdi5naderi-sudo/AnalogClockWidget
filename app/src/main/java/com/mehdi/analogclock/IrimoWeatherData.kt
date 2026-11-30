@@ -241,7 +241,22 @@ object IrimoWeatherData {
                 snippets.joinToString(" || ").ifBlank { "برچسب کمینه/بیشینه در متن نیست" }
             }
 
-        val visibility = numberIn(valueFor("دید افقی", "عمق دید"))
+        val visibilityRaw = valueFor("دید افقی", "عمق دید").orEmpty()
+        val visibilityValue = Regex("-?\\d+(?:[.,]\\d+)?")
+            .find(persianToEnglish(visibilityRaw))
+            ?.value
+            ?.replace(",", ".")
+            ?.toDoubleOrNull()
+        val visibility = when {
+            visibilityValue == null -> -1
+            visibilityRaw.contains("کیلومتر", true) ||
+                Regex("\\bkm\\b", RegexOption.IGNORE_CASE).containsMatchIn(visibilityRaw) ->
+                kotlin.math.round(visibilityValue * 1000.0).toInt()
+            visibilityRaw.contains("متر", true) ||
+                Regex("\\bm\\b", RegexOption.IGNORE_CASE).containsMatchIn(visibilityRaw) ->
+                kotlin.math.round(visibilityValue).toInt()
+            else -> numberIn(visibilityRaw)
+        }
 
         // Extract the current descriptive conditions next to the IRIMO observation labels.
         // Search only a short window after each label so forecast descriptions are not reused.
