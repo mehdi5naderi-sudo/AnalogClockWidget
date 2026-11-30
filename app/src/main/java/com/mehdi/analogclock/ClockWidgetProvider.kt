@@ -47,18 +47,9 @@ class ClockWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_WEATHER_CLICK -> {
-                // رفرش هوا + باز کردن صفحه IRIMO
+                // با لمس بخش هواشناسی فقط اطلاعات هوا به‌روزرسانی می‌شود.
                 try {
                     IrimoWeatherData.refreshIfNeeded(context, force = true)
-                } catch (_: Exception) {}
-                try {
-                    val weatherIntent = Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse("https://www.irimo.ir/far/wd/701-%D9%88%D8%B6%D8%B9-%D9%87%D9%88%D8%A7%DB%8C-%D8%AA%D9%87%D8%B1%D8%A7%D9%86.html?id=17561")
-                    ).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    context.startActivity(weatherIntent)
                 } catch (_: Exception) {}
                 refreshAll(context)
                 return
@@ -180,7 +171,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
                     if (irimo.windCondition.isNotBlank()) {
                         mainParts.add("باد ${irimo.windCondition}")
                     } else if (irimo.windKilometersPerHour >= 0) {
-                        mainParts.add("${pd(irimo.windKilometersPerHour)}km/h")
+                        mainParts.add(pd(irimo.windKilometersPerHour).toString())
                     }
                     views.setTextViewText(R.id.tv_condition, mainParts.joinToString("  ·  "))
 
@@ -257,7 +248,7 @@ class ClockWidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
 
-                // بخش هوا → رفرش + باز کردن صفحه IRIMO
+                // بخش هوا → فقط رفرش اطلاعات هواشناسی
                 val weatherClickIntent = Intent(context, ClockWidgetProvider::class.java).apply {
                     action = ACTION_WEATHER_CLICK
                 }
