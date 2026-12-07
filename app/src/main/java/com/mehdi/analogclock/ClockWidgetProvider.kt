@@ -162,23 +162,23 @@ class ClockWidgetProvider : AppWidgetProvider() {
                 IrimoWeatherData.refreshIfNeeded(context, force = irimo == null)
 
                 if (irimo != null) {
-                    // خط اصلی هوا: دما + وضعیت + باد
+                    // خط بالا: دمای فعلی + وضعیت هوا + کمینه/بیشینه
                     val mainParts = mutableListOf<String>()
                     mainParts.add("${pd(irimo.temperature)}°")
                     if (irimo.weatherCondition.isNotBlank()) {
                         mainParts.add(irimo.weatherCondition)
                     }
-                    if (irimo.windCondition.isNotBlank()) {
-                        mainParts.add("باد ${irimo.windCondition}")
-                    } else if (irimo.windKilometersPerHour >= 0) {
-                        mainParts.add(pd(irimo.windKilometersPerHour).toString())
+                    if (irimo.minimum >= 0 && irimo.maximum >= 0) {
+                        mainParts.add("${pd(irimo.minimum)}°/${pd(irimo.maximum)}°")
                     }
                     views.setTextViewText(R.id.tv_condition, mainParts.joinToString("  ·  "))
 
-                    // جزئیات: کمینه/بیشینه + دید
+                    // خط پایین: سرعت/وضعیت باد + دید افقی
                     val detailParts = mutableListOf<String>()
-                    if (irimo.minimum >= 0 && irimo.maximum >= 0) {
-                        detailParts.add("${pd(irimo.minimum)}°/${pd(irimo.maximum)}°")
+                    if (irimo.windKilometersPerHour >= 0) {
+                        detailParts.add("باد ${pd(irimo.windKilometersPerHour)}")
+                    } else if (irimo.windCondition.isNotBlank()) {
+                        detailParts.add("باد ${irimo.windCondition}")
                     }
                     if (irimo.visibilityMeters >= 0) {
                         detailParts.add("دید ${pd(irimo.visibilityMeters)}")
